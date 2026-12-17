@@ -3,6 +3,8 @@ const cors = require("cors");
 const authRouter = require("./routes/auth");
 const expensesRouter = require("./routes/expenses");
 
+const LOCAL_DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 function parseAllowedOrigins() {
   const raw =
     process.env.CORS_ORIGIN ||
@@ -13,6 +15,18 @@ function parseAllowedOrigins() {
     .filter(Boolean);
 }
 
+function isOriginAllowed(origin, allowedOrigins) {
+  if (!origin) return true;
+  if (allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+    return true;
+  }
+  // Allow local dev/preview ports unless explicitly locked down in strict mode
+  if (!process.env.CORS_ORIGIN && LOCAL_DEV_ORIGIN_RE.test(origin)) {
+    return true;
+  }
+  return false;
+}
+
 function createApp() {
   const app = express();
   const allowedOrigins = parseAllowedOrigins();
@@ -20,8 +34,7 @@ function createApp() {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin) return callback(null, true);
-        if (allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+        if (isOriginAllowed(origin, allowedOrigins)) {
           return callback(null, true);
         }
         return callback(null, false);

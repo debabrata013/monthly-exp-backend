@@ -9,12 +9,13 @@ let dbInstance = null;
 function openDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH) {
   if (dbInstance) return dbInstance;
 
-  const resolvedPath = path.resolve(dbPath);
-  if (resolvedPath !== ":memory:") {
-    fs.mkdirSync(path.dirname(resolvedPath), { recursive: true });
+  const isMemory = dbPath === ":memory:";
+  const targetPath = isMemory ? ":memory:" : path.resolve(dbPath);
+  if (!isMemory) {
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   }
 
-  dbInstance = new sqlite3.Database(resolvedPath);
+  dbInstance = new sqlite3.Database(targetPath);
   return dbInstance;
 }
 

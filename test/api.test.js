@@ -40,11 +40,24 @@ describe("monthly-exp-backend SQLite3 API", () => {
   let userBToken = "";
   let createdExpenseId = "";
 
-  it("reports healthy sqlite3 service", async () => {
+  it("reports healthy sqlite3 service and allows local frontend CORS", async () => {
     const res = await api("/health");
     assert.equal(res.status, 200);
     assert.equal(res.body.status, "ok");
     assert.equal(res.body.database, "sqlite3");
+
+    const preflight = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "http://127.0.0.1:3123",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Content-Type, Authorization",
+      },
+    });
+    assert.equal(
+      preflight.headers.get("access-control-allow-origin"),
+      "http://127.0.0.1:3123",
+    );
   });
 
   it("registers a user, rejects duplicate email, and logs in", async () => {
